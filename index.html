@@ -133,4 +133,16 @@ renderNews();renderPublicNominees();
 // Demo-only shortcut: Ctrl+Shift+A reveals the admin preview; production access must be role-protected server-side.
 document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==='a')showAdmin()});
 </script>
+
+<!-- SUPABASE -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = 'https://dyqijgledoadwszdyhue.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_4uKMESdxRwZXmmrWRXxWag_G6os9bCb';
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+</script>
 </body></html>
