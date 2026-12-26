@@ -73,11 +73,31 @@ footer{margin-top:80px;border-top:1px solid #70532d66;padding:28px 5vw;color:#81
  </section>
 </main>
 <footer id="footer">TET AWARDS 2026 &nbsp; • &nbsp; COUNTER-STRIKE 2 COMMUNITY &nbsp; • &nbsp; АДМИН: Ctrl + Shift + A</footer>
-<div class="modal-back" id="authModal"><div class="modal"><button class="close" onclick="closeAuth()">×</button><div class="eyebrow">TET AWARDS ACCOUNT</div><h2>АВТОРИЗАЦИЯ</h2><p>Войди, чтобы участвовать в голосованиях и следить за активностью аккаунта.</p><button class="btn" onclick="oauth('Twitch')">◉ &nbsp; Продолжить с Twitch</button><button class="btn" onclick="oauth('Google')">G &nbsp; Продолжить с Google</button><button class="btn" onclick="oauth('Discord')">◈ &nbsp; Продолжить с Discord</button><p id="authMsg" style="color:var(--gold)"></p></div></div>
+<div class="modal-back" id="authModal"><div class="modal"><button class="close" onclick="closeAuth()">×</button><div class="eyebrow">TET AWARDS ACCOUNT</div><h2>АВТОРИЗАЦИЯ</h2><p>Войди, чтобы участвовать в голосованиях и следить за активностью аккаунта.</p><button class="btn" onclick="oauth('Twitch')">◉ &nbsp; Продолжить с Twitch</button><button class="btn" onclick="oauth('Discord')">◈ &nbsp; Продолжить с Discord</button><p id="authMsg" style="color:var(--gold)"></p></div></div>
 <script>
 const $=s=>document.querySelector(s);
 function openAuth(){$('#authModal').style.display='flex'}function closeAuth(){$('#authModal').style.display='none'}
-function oauth(p){$('#authMsg').textContent='Демо-режим: подключение '+p+' OAuth настраивается на сервере.'}
+async function oauth(p) {
+  const provider = p.toLowerCase();
+
+  if (!['discord', 'twitch'].includes(provider)) {
+    $('#authMsg').textContent = 'Этот способ входа пока недоступен.';
+    return;
+  }
+
+  $('#authMsg').textContent = 'Подключаем аккаунт...';
+
+  const { error } = await supabaseClient.auth.signInWithOAuth({
+    provider,
+    options: {
+      redirectTo: window.location.origin + '/tet-awards/'
+    }
+  });
+
+  if (error) {
+    $('#authMsg').textContent = error.message;
+  }
+}
 function showAdmin(){ $('#admin').style.display='block';$('#admin').scrollIntoView({behavior:'smooth'});renderTab('polls')}
 function hideAdmin(){$('#admin').style.display='none'}
 function tab(name,el){document.querySelectorAll('.admin-tabs button').forEach(b=>b.classList.remove('active'));el.classList.add('active');renderTab(name)}
