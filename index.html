@@ -105,10 +105,20 @@ async function loginWithEmail(){
  msg.textContent=error?'Ошибка: '+error.message:'Письмо отправлено! Проверь почту.';
 }
 async function refreshAdminVisibility(session){
- if(!session){$('#adminNav').classList.add('hidden');return;}
+ if(!session){
+   $('#adminNav').classList.add('hidden');
+   return;
+ }
+
  const {data,error}=await supabaseClient.rpc('is_tet_admin');
- if(!error&&data)$('#adminNav').classList.remove('hidden');
- else $('#adminNav').classList.add('hidden');
+
+ if(!error&&data){
+   $('#adminNav').classList.remove('hidden');
+ } else {
+   $('#adminNav').classList.add('hidden');
+ }
+}
+
 async function showAdmin(){
  const {data:{session},error}=await supabaseClient.auth.getSession();
 
