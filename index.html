@@ -248,8 +248,6 @@ function tab(name,el){
   el.classList.add('active');
   renderTab(name);
 }
-</script>
-
 const DB_NAME='tetAwardsMedia', STORE='media';
 function mediaDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 async function saveMedia(key,file){const db=await mediaDB();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(file,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
