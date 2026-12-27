@@ -269,10 +269,19 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.key.toLowerC
 <script>
 const SUPABASE_URL = 'https://dyqijgledoadwszdyhue.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_4uKMESdxRwZXmmrWRXxWag_G6os9bCb';
-
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
+
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  updateAuthUI(session);
+});
+
+supabaseClient.auth.getSession().then(({ data, error }) => {
+  if (!error) {
+    updateAuthUI(data.session);
+  }
+});
 </script>
 </body></html>
