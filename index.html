@@ -253,8 +253,30 @@ function mediaDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(
 async function saveMedia(key,file){const db=await mediaDB();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(file,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
 async function getMedia(key){const db=await mediaDB();return new Promise((resolve,reject)=>{const r=db.transaction(STORE).objectStore(STORE).get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 async function deleteMedia(key){const db=await mediaDB();return new Promise(resolve=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(key);tx.oncomplete=resolve})}
-let nominees=JSON.parse(localStorage.getItem('tetNominees')||'[]');
-function persistNominees(){localStorage.setItem('tetNominees',JSON.stringify(nominees))}
+let nominees = [];
+
+async function loadNominees() {
+  const { data, error } = await supabaseClient
+    .from('nominees')
+    .select('id, name, team, category_id, categories(title)');
+
+  if (error) {
+    console.error(error);
+    alert('Ошибка загрузки кандидатов: ' + error.message);
+    return;
+  }
+
+  nominees = data.map(n => ({
+    id: n.id,
+    name: n.name,
+    team: n.team,
+    category: n.categories?.title || 'Без номинации',
+    media: false
+  }));
+
+  renderPublicNominees();
+  renderNomineeAdmin();
+}
 function renderTab(name){
  const c=$('#adminContent');
  if(name==='nominees'){
@@ -272,14 +294,46 @@ function renderTab(name){
  if(name==='settings') c.innerHTML='<h3>Доступ и роли</h3><p style="color:#a99d8d;line-height:1.7">В рабочей версии права администратора назначаются по аккаунту на сервере. Секретный URL не должен быть единственной защитой. OAuth и серверная проверка ролей настраиваются отдельно.</p>';
 }
 function previewNomineeMedia(){const f=$('#nomMedia').files[0],box=$('#nomPreview');box.innerHTML='';if(!f)return;const u=URL.createObjectURL(f),el=document.createElement(f.type.startsWith('video/')?'video':'img');el.src=u;el.className='media-preview';if(el.tagName==='VIDEO'){el.controls=true;el.muted=true}box.append(el)}
-async function addNominee(){
- const name=$('#nomName').value.trim(),category=$('#nomCategory').value,team=$('#nomTeam').value.trim(),file=$('#nomMedia').files[0];
- if(!name)return alert('Укажи имя или название номинанта.');
- if(file&&file.size>30*1024*1024)return alert('Файл больше 30 МБ. Выбери файл поменьше.');
- const id='nom_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
- if(file)await saveMedia(id,file);
- nominees.push({id,name,category,team,media:!!file,mediaType:file?.type||''});persistNominees();
- $('#nomName').value='';$('#nomTeam').value='';$('#nomMedia').value='';$('#nomPreview').innerHTML='';renderNomineeAdmin();renderPublicNominees();
+async function addNominee() {
+  const name = $('#nomName').value.trim();
+  const category = $('#nomCategory').value;
+  const team = $('#nomTeam').value.trim();
+
+  if (!name) {
+    alert('Укажи имя или название номинанта.');
+    return;
+  }
+
+  const { data: cat, error: catError } = await supabaseClient
+    .from('categories')
+    .select('id')
+    .eq('title', category)
+    .single();
+
+  if (catError || !cat) {
+    alert('Не найдена номинация: ' + category);
+    return;
+  }
+
+  const { error } = await supabaseClient
+    .from('nominees')
+    .insert({
+      name,
+      team,
+      category_id: cat.id
+    });
+
+  if (error) {
+    alert('Ошибка добавления: ' + error.message);
+    return;
+  }
+
+  $('#nomName').value = '';
+  $('#nomTeam').value = '';
+
+  await loadNominees();
+
+  alert('Номинант добавлен!');
 }
 async function nomineeCard(n,admin=false){
  const card=document.createElement('article');card.className='nominee-card';
@@ -295,7 +349,8 @@ let news=JSON.parse(localStorage.getItem('tetNews')||'[]');
 function publishNews(){let t=$('#newsTitle').value.trim(),b=$('#newsBody').value.trim();if(!t||!b)return alert('Заполни заголовок и текст');news.unshift({t,b,d:new Date().toLocaleDateString('ru-RU')});localStorage.setItem('tetNews',JSON.stringify(news));$('#newsTitle').value='';$('#newsBody').value='';renderNews();renderTab('newsAdmin')}
 function renderNews(){let g=$('#newsGrid');news.forEach(x=>{if(![...g.children].some(c=>c.dataset.title===x.t)){let a=document.createElement('article');a.className='news-card';a.dataset.title=x.t;let d=document.createElement('div');d.className='date';d.textContent='TET AWARDS • '+x.d;let h=document.createElement('h3');h.textContent=x.t;let p=document.createElement('p');p.textContent=x.b;a.append(d,h,p);g.prepend(a)}})}
 const oldShow=showAdmin;window.showAdmin=oldShow;
-renderNews();renderPublicNominees();
+renderNews();
+loadNominees();
 // Demo-only shortcut: Ctrl+Shift+A reveals the admin preview; production access must be role-protected server-side.
 document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==='a')showAdmin()});
 </script>
