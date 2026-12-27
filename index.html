@@ -194,15 +194,31 @@ async function loginWithEmail() {
 
   msg.textContent = 'Письмо отправлено! Проверь почту.';
 }
+async function showAdmin() {
+  const { data: { session }, error } =
+    await supabaseClient.auth.getSession();
 
-function showAdmin(){
-  $('#admin').style.display='block';
-  $('#admin').scrollIntoView({behavior:'smooth'});
+  if (error || !session) {
+    alert('Сначала войди в аккаунт!');
+    openAuth();
+    return;
+  }
+
+  const { data: isAdmin, error: adminError } =
+    await supabaseClient.rpc('is_tet_admin');
+
+  if (adminError || !isAdmin) {
+    alert('Доступ запрещён. У тебя нет прав администратора.');
+    return;
+  }
+
+  $('#admin').style.display = 'block';
+  $('#admin').scrollIntoView({ behavior: 'smooth' });
   renderTab('polls');
 }
 
-function hideAdmin(){
-  $('#admin').style.display='none';
+function hideAdmin() {
+  $('#admin').style.display = 'none';
 }
 
 function tab(name,el){
