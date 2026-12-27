@@ -229,7 +229,7 @@ async function showAdmin() {
       body: { password }
     });
 
-  if (functionError  !data  !data.authorized) {
+if (functionError || !data || !data.authorized) {
     alert('Неверный пароль или ошибка проверки доступа.');
     return;
   }
