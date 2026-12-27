@@ -113,13 +113,38 @@ footer{margin-top:80px;border-top:1px solid #70532d66;padding:28px 5vw;color:#81
 
 <script>
 const $=s=>document.querySelector(s);
-
 function openAuth(){
   $('#authModal').style.display='flex';
 }
 
 function closeAuth(){
   $('#authModal').style.display='none';
+}
+
+function updateAuthUI(session) {
+  const button = $('#authButton');
+
+  if (!button) return;
+
+  if (session && session.user) {
+    button.textContent = 'ВЫЙТИ';
+    button.title = session.user.email || 'Авторизован';
+    closeAuth();
+  } else {
+    button.textContent = 'ВОЙТИ';
+    button.title = '';
+  }
+}
+
+async function handleAuthButton() {
+  const { data: { session } } = await supabaseClient.auth.getSession();
+
+  if (session) {
+    const { error } = await supabaseClient.auth.signOut();
+    if (error) alert('Ошибка выхода: ' + error.message);
+  } else {
+    openAuth();
+  }
 }
 
 async function oauth(p) {
