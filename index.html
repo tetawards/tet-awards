@@ -208,7 +208,23 @@ async function showAdmin() {
     await supabaseClient.rpc('is_tet_admin');
 
   if (adminError || !isAdmin) {
-    alert('Доступ запрещён. У тебя нет прав администратора.');
+    alert('Доступ запрещён. Нет прав администратора.');
+    return;
+  }
+
+  const password = prompt('Введи дополнительный пароль администратора:');
+
+  if (password === null || !password) {
+    return;
+  }
+
+  const { data, error: functionError } =
+    await supabaseClient.functions.invoke('swift-processor', {
+      body: { password }
+    });
+
+  if (functionError  !data  !data.authorized) {
+    alert('Неверный пароль или ошибка проверки доступа.');
     return;
   }
 
