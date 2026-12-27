@@ -73,10 +73,52 @@ footer{margin-top:80px;border-top:1px solid #70532d66;padding:28px 5vw;color:#81
  </section>
 </main>
 <footer id="footer">TET AWARDS 2026 &nbsp; • &nbsp; COUNTER-STRIKE 2 COMMUNITY &nbsp; • &nbsp; АДМИН: Ctrl + Shift + A</footer>
-<div class="modal-back" id="authModal"><div class="modal"><button class="close" onclick="closeAuth()">×</button><div class="eyebrow">TET AWARDS ACCOUNT</div><h2>АВТОРИЗАЦИЯ</h2><p>Войди, чтобы участвовать в голосованиях и следить за активностью аккаунта.</p><button class="btn" onclick="oauth('Twitch')">◉ &nbsp; Продолжить с Twitch</button><button class="btn" onclick="oauth('Discord')">◈ &nbsp; Продолжить с Discord</button><p id="authMsg" style="color:var(--gold)"></p></div></div>
+<div class="modal-back" id="authModal">
+  <div class="modal">
+    <button class="close" onclick="closeAuth()">×</button>
+    <div class="eyebrow">TET AWARDS ACCOUNT</div>
+    <h2>АВТОРИЗАЦИЯ</h2>
+    <p>Войди, чтобы участвовать в голосованиях и следить за активностью аккаунта.</p>
+
+    <button class="btn" onclick="oauth('Twitch')">
+      ◉ &nbsp; Продолжить с Twitch
+    </button>
+
+    <button class="btn" onclick="oauth('Discord')">
+      ◈ &nbsp; Продолжить с Discord
+    </button>
+
+    <p style="text-align:center;color:#9d968b;margin:18px 0 10px">
+      ИЛИ ЧЕРЕЗ ПОЧТУ
+    </p>
+
+    <input
+      class="field"
+      id="authEmail"
+      type="email"
+      placeholder="Твоя электронная почта"
+      autocomplete="email"
+    >
+
+    <button class="btn gold" onclick="loginWithEmail()">
+      ВОЙТИ ПО EMAIL
+    </button>
+
+    <p id="authMsg" style="color:var(--gold)"></p>
+  </div>
+</div>
+
 <script>
 const $=s=>document.querySelector(s);
-function openAuth(){$('#authModal').style.display='flex'}function closeAuth(){$('#authModal').style.display='none'}
+
+function openAuth(){
+  $('#authModal').style.display='flex';
+}
+
+function closeAuth(){
+  $('#authModal').style.display='none';
+}
+
 async function oauth(p) {
   const provider = p.toLowerCase();
 
@@ -98,9 +140,49 @@ async function oauth(p) {
     $('#authMsg').textContent = error.message;
   }
 }
-function showAdmin(){ $('#admin').style.display='block';$('#admin').scrollIntoView({behavior:'smooth'});renderTab('polls')}
-function hideAdmin(){$('#admin').style.display='none'}
-function tab(name,el){document.querySelectorAll('.admin-tabs button').forEach(b=>b.classList.remove('active'));el.classList.add('active');renderTab(name)}
+
+async function loginWithEmail() {
+  const email = $('#authEmail').value.trim();
+  const msg = $('#authMsg');
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    msg.textContent = 'Введи корректную почту.';
+    return;
+  }
+
+  msg.textContent = 'Отправляем письмо...';
+
+  const { error } = await supabaseClient.auth.signInWithOtp({
+    email: email,
+    options: {
+      emailRedirectTo: 'https://tetawards.github.io/tet-awards/'
+    }
+  });
+
+  if (error) {
+    msg.textContent = 'Ошибка: ' + error.message;
+    return;
+  }
+
+  msg.textContent = 'Письмо отправлено! Проверь почту.';
+}
+
+function showAdmin(){
+  $('#admin').style.display='block';
+  $('#admin').scrollIntoView({behavior:'smooth'});
+  renderTab('polls');
+}
+
+function hideAdmin(){
+  $('#admin').style.display='none';
+}
+
+function tab(name,el){
+  document.querySelectorAll('.admin-tabs button').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderTab(name);
+}
+</script>
 
 const DB_NAME='tetAwardsMedia', STORE='media';
 function mediaDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
